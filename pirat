@@ -1,0 +1,45 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+data = np.load('gb-alt.npy')
+
+
+current_land_mask = data > 0
+current_land_area = np.sum(current_land_mask)
+
+sea_levels = [0, 25, 50, 200]
+titles = ['Поточний рівень', '+25 м', '+50 м', '+200 м']
+
+
+fig, axes = plt.subplots(2, 2, figsize=(12, 14))
+axes = axes.flatten()
+
+print("Результати розрахунків:")
+
+for i, level in enumerate(sea_levels):
+    # Обчислення маски суші для нового рівня моря
+    remaining_land_mask = data > level
+    remaining_land_count = np.sum(remaining_land_mask)
+    
+   
+    percentage = (remaining_land_count / current_land_area) * 100
+    print(f"При підвищенні на {level:3}м залишається {percentage:6.2f}% суші")
+    
+
+    # Замінюємо ділянки нижче рівня моря на NaN, щоб вони не забарвлювалися колірною картою
+    plot_data = np.where(data > level, data, np.nan)
+    
+   
+    im = axes[i].imshow(plot_data, cmap='terrain', origin='lower')
+    
+   
+    axes[i].set_title(f"{titles[i]}\nСуша: {percentage:.2f}%")
+    plt.colorbar(im, ax=axes[i], label='Висота (м)')
+    axes[i].axis('off') # Приховуємо координати гектадів для кращого вигляду
+
+plt.tight_layout()
+plt.show()
+
+
+# plt.savefig('uk_flooding_analysis.png')
