@@ -1,0 +1,50 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import datetime
+
+
+df = pd.read_csv('birthday-data.csv')
+
+
+def is_valid_date(month, day):
+    try:
+        # Використовуємо високосний рік для перевірки 29 лютого
+        datetime.date(1988, int(month), int(day))
+        return True
+    except ValueError:
+        return False
+
+
+df['is_valid'] = df.apply(lambda row: is_valid_date(row['MONTH'], row['DAY']), axis=1)
+df_clean = df[df['is_valid']].copy()
+
+
+birth_counts = df_clean['f0_'].values
+total_births = np.sum(birth_counts)
+df_clean['probability'] = birth_counts / total_births
+
+
+heatmap_matrix = np.full((12, 31), np.nan)
+for _, row in df_clean.iterrows():
+    m = int(row['MONTH']) - 1
+    d = int(row['DAY']) - 1
+    heatmap_matrix[m, d] = row['probability']
+
+plt.figure(figsize=(15, 8))
+sns.heatmap(heatmap_matrix, cmap='YlGnBu', annot=False, 
+            xticklabels=np.arange(1, 32),
+            yticklabels=['Січ', 'Лют', 'Бер', 'Квіт', 'Трав', 'Черв', 
+                         'Лип', 'Серп', 'Вер', 'Жовт', 'Лист', 'Груд'],
+            cbar_kws={'label': 'Вірогідність'})
+
+plt.title('Теплова карта вірогідності дня народження (1969-1988)', fontsize=16)
+plt.xlabel('День місяця', fontsize=12)
+plt.ylabel('Місяць', fontsize=12)
+plt.savefig('birth_probabilities_heatmap.png')
+
+
+top_10 = df_clean.sort_values('probability', ascending=False).head(10)
+print("Топ-10 найпопулярніших дат:")
+print(top_10[['MONTH', 'DAY', 'probability']])
